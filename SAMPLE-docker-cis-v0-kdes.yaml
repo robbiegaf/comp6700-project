@@ -1,5 +1,0 @@
-# SYNTHETIC EXAMPLE. Illustrative input and simulated model response.
-element1:
-  name: container user
-  requirements:
-  - Containers should run as a non-root user.
