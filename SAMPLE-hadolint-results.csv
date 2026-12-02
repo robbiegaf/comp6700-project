@@ -1,3 +1,0 @@
-FilePath,DefaultSeverity,RULEID,COUNT
-SYNTHETIC-EXAMPLE/Dockerfile,error,DL3020,1
-SYNTHETIC-EXAMPLE/Dockerfile,ignore,DL3057,1
