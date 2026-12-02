@@ -1,6 +1,8 @@
 """Map Dockerfile controls and aggregate Hadolint JSON diagnostics."""
 
 import csv
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -9,6 +11,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath
 from shutil import copyfileobj
+from threading import Lock
 from zipfile import ZipFile
 
 import pandas as pd
@@ -71,7 +74,7 @@ def map_rules(differences, output):
     return output
 
 
-def run_hadolint(report, archive, executable="hadolint", trusted_registries=()):
+def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), cache_directory=None):
     lines = Path(report).read_text(encoding="utf-8").splitlines()
     if lines in ([NO_MAPPING], [NO_DIFFERENCES]):
         selection = None
@@ -98,7 +101,16 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=()):
     for registry in trusted_registries:
         command.extend(["--trusted-registry", registry])
 
-    records = []
+    records, failures = [], []
+    cache = None
+    if cache_directory is not None:
+        digest = hashlib.sha256()
+        with open(archive, "rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        digest.update(json.dumps([HADOLINT_VERSION, lines, list(trusted_registries)]).encode())
+        cache = Path(cache_directory).resolve() / digest.hexdigest()
+        cache.mkdir(parents=True, exist_ok=True)
     with ZipFile(archive) as dataset, tempfile.TemporaryDirectory() as work:
         # Use a controlled filename and preserve the original ZIP path in the report.
         dockerfile = Path(work) / "Dockerfile"
@@ -118,28 +130,69 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=()):
         ]
         if not members:
             raise ValueError("The Dockerfile ZIP contains no usable files")
-        for member in members:
-            with dataset.open(member) as source, dockerfile.open("wb") as target:
-                copyfileobj(source, target)
-            completed = subprocess.run(
-                [*command, str(dockerfile)], cwd=work,
-                capture_output=True, text=True, encoding="utf-8", check=False, env=environment,
-            )
-            if completed.returncode:
-                raise RuntimeError(f"Hadolint failed on {member.filename}: {completed.stderr.strip()}")
-            for finding in json.loads(completed.stdout):
-                if selection is None or finding["code"] in selection or finding["code"] == "DL1000":
-                    # DL1000 is a parse failure, so selected rules cannot be evaluated.
-                    if finding["code"] == "DL1000" and selection is not None:
-                        raise ValueError(f"Cannot parse {member.filename}: {finding['message']}")
-                    default_level = "ignore" if finding["code"] in DEFAULT_IGNORED else finding["level"]
-                    records.append((member.filename, default_level, finding["code"]))
+        archive_lock = Lock()
+        def scan_batch(batch):
+            batch_records, batch_errors = [], []
+            saved = cache / (hashlib.sha256("\n".join(m.filename for m in batch).encode()).hexdigest() + ".json") if cache else None
+            if saved and saved.exists():
+                result = json.loads(saved.read_text(encoding="utf-8"))
+                return result["records"], result["errors"]
+            with tempfile.TemporaryDirectory(dir=work) as batch_work:
+                filenames = {}
+                for number, member in enumerate(batch):
+                    dockerfile = Path(batch_work) / f"{number}.Dockerfile"
+                    with archive_lock:
+                        with dataset.open(member) as source, dockerfile.open("wb") as target:
+                            copyfileobj(source, target)
+                    filenames[str(dockerfile)] = member.filename
+                completed = subprocess.run(
+                    [*command, *filenames], cwd=work,
+                    capture_output=True, text=True, encoding="utf-8", check=False, env=environment,
+                )
+                findings = []
+                if completed.returncode:
+                    # A malformed Dockerfile can crash Hadolint itself. Isolate
+                    # it and retain genuine results for the rest of the batch.
+                    for filename, original in filenames.items():
+                        single = subprocess.run([*command, filename], cwd=work, capture_output=True,
+                                                text=True, encoding="utf-8", check=False, env=environment)
+                        if single.returncode:
+                            batch_errors.append((original, single.stderr.strip()))
+                        else:
+                            findings.extend(json.loads(single.stdout))
+                else:
+                    findings = json.loads(completed.stdout)
+                for finding in findings:
+                    if selection is None or finding["code"] in selection or finding["code"] == "DL1000":
+                        path = filenames.get(finding.get("file"), batch[0].filename)
+                        default_level = "ignore" if finding["code"] in DEFAULT_IGNORED else finding["level"]
+                        batch_records.append((path, default_level, finding["code"]))
+            if saved:
+                saved.write_text(json.dumps({"records": batch_records, "errors": batch_errors}), encoding="utf-8")
+            return batch_records, batch_errors
+
+        batches = [members[start:start + 128] for start in range(0, len(members), 128)]
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+            for index, (batch_records, batch_errors) in enumerate(pool.map(scan_batch, batches), start=1):
+                records.extend(batch_records)
+                failures.extend(batch_errors)
+                if len(members) > 128 and index % 20 == 0:
+                    print(f"Hadolint scanned {min(index * 128, len(members))}/{len(members)} files", flush=True)
 
     frame = pd.DataFrame(records, columns=COLUMNS[:3])
-    return frame.groupby(COLUMNS[:3], sort=True).size().reset_index(name="COUNT")
+    result = frame.groupby(COLUMNS[:3], sort=True).size().reset_index(name="COUNT")
+    result.attrs["scan_errors"] = failures
+    result.attrs["files_attempted"] = len(members)
+    return result
 
 
 def write_scan_csv(frame, output):
     frame.to_csv(output, columns=COLUMNS, index=False)
+    if frame.attrs.get("scan_errors"):
+        error_path = Path(output).with_suffix(".errors.txt")
+        with error_path.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["FilePath", "Error"])
+            writer.writerows(frame.attrs["scan_errors"])
     return output
 

@@ -114,7 +114,7 @@ def _normal(value):
 
 def extract_kdes(documents, generate, destination):
     """Run every prompt and write one YAML artifact per input."""
-    records, paths, cache, originals, all_votes = [], [], {}, {}, {}
+    records, paths, cache, originals, all_votes, body_parents = [], [], {}, {}, {}, {}
     destination = Path(destination)
     destination.mkdir(parents=True, exist_ok=True)
     for index, (path, content) in enumerate(documents, start=1):
@@ -138,8 +138,11 @@ def extract_kdes(documents, generate, destination):
                         write_model_log(records, destination / "llm-output.txt")
                         raise ValueError(f"Invalid Gemma JSON for {path.name}, {kind}, excerpt {number}") from exc
                     if not isinstance(response, dict):
-                        write_model_log(records, destination / "llm-output.txt")
-                        raise ValueError(f"Expected a Gemma object for {path.name}, {kind}, excerpt {number}")
+                        if isinstance(response, list) and all(isinstance(value, str) for value in response):
+                            response = {re.sub(r"^Ensure\s+(?:that\s+)?", "", value): [value] for value in response}
+                        else:
+                            write_model_log(records, destination / "llm-output.txt")
+                            raise ValueError(f"Expected Gemma controls for {path.name}, {kind}, excerpt {number}")
                     for name, requirements in response.items():
                         if not name.strip() or not isinstance(requirements, list):
                             continue
@@ -152,10 +155,31 @@ def extract_kdes(documents, generate, destination):
                                 candidates.add(key)
                                 votes = all_votes.setdefault(key, {})
                                 votes.setdefault(_normal(name).casefold(), set()).add(kind)
+            # Retain the complete source requirements for controls identified by
+            # Gemma, including body changes that leave the title unchanged.
+            for block in re.split(r"\n\s*\n", content):
+                title, *details = block.splitlines()
+                title_key = _normal(title)
+                if title_key in candidates:
+                    for detail in details:
+                        label, separator, requirement = detail.partition(": ")
+                        if separator and label in {"Description", "Remediation"}:
+                            key = _normal(requirement)
+                            originals.setdefault(key, requirement)
+                            candidates.add(key)
+                            body_parents.setdefault(key, set()).add(title_key)
+                            votes = all_votes.setdefault(key, {})
+                            for name, kinds in all_votes[title_key].items():
+                                votes.setdefault(name, set()).update(kinds)
             if not candidates:
                 write_model_log(records, destination / "llm-output.txt")
                 raise ValueError(f"Gemma extracted no source-supported requirements from {path}")
             cache[content] = candidates
+    # Resolve body names after all documents have voted on their shared titles.
+    for key, parents in body_parents.items():
+        for parent in parents:
+            for name, kinds in all_votes[parent].items():
+                all_votes[key].setdefault(name, set()).update(kinds)
     # Share names for identical requirements so model wording cannot manufacture
     # differences between unchanged requirements in the two documents.
     for index, (path, content) in enumerate(documents, start=1):

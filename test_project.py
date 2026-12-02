@@ -99,6 +99,16 @@ class ProjectTests(unittest.TestCase):
         files, _ = extract_kdes([documents[0], documents[0]], lambda _: reply, self.work)
         self.assertNotEqual(*files)
         self.assertEqual(files[0].read_bytes(), files[1].read_bytes())
+
+        # A real Gemma response can be a title list rather than an object.
+        title = "Ensure only trusted users control Docker"
+        text = title + "\nDescription: Restrict access to the socket.\nRemediation: Remove untrusted group members."
+        files, _ = extract_kdes(
+            [(self.first, text), (self.second, text)],
+            lambda _: json.dumps([title]), self.work,
+        )
+        requirements = next(iter(yaml.safe_load(files[0].read_text()).values()))["requirements"]
+        self.assertEqual(set(requirements), {title, "Restrict access to the socket.", "Remove untrusted group members."})
         with self.assertRaisesRegex(ValueError, "Invalid Gemma JSON"):
             extract_kdes(documents, lambda _: "truncated JSON {", self.work)
         self.assertIn("truncated JSON {", (self.work / "llm-output.txt").read_text(encoding="utf-8"))
@@ -203,6 +213,13 @@ class ProjectTests(unittest.TestCase):
                 self.assertIn("DL3057", scan["RULEID"].tolist())
                 severity = scan.loc[scan["RULEID"] == "DL3057", "DefaultSeverity"].tolist()
                 self.assertEqual(severity, ["ignore"])
+            # Multiple batches must preserve each ZIP member's original path.
+            with ZipFile(archive, "w") as dataset:
+                for number in range(260):
+                    dataset.writestr(f"course/{number}.Dockerfile", "FROM ubuntu:22.04\nUSER root\n")
+            scan = run_hadolint(self._write_text("DL3002"), archive, executable)
+            self.assertEqual(set(scan["FilePath"]), {f"course/{number}.Dockerfile" for number in range(260)})
+            self.assertTrue((scan["COUNT"] == 1).all())
 
     def test_write_scan_csv(self):
         frame = pd.DataFrame([["Dockerfile", "warning", "DL3002", 2]], columns=COLUMNS)

@@ -46,8 +46,8 @@ GitHub Actions runs on pushes, pull requests, and manual requests. GitHub provid
 
 All 13 tests passed locally and in GitHub Actions. The Windows binary was built and its entry point checked in a virtual environment. The Linux binary is built by CI.
 
-Actual Gemma extraction and scanning of the course Dockerfile archive are pending model access and permission to download the course ZIP. Consequently, the real document YAML outputs, model execution log, comparison outputs, and course scan CSV have not been generated. The repository contains the implementation and tests needed to generate them once those inputs are available.
+The official Gemma checkpoint and course Dockerfile ZIP are available locally. Actual extraction and full-dataset scanning are in progress. Generated artifacts are added after successful completion and validation.
 
-## Sample output files
+The extractor runs all three prompt types on bounded excerpts. It accepts source-supported requirement strings from Gemma, normalizes shared names across versions, and retains the complete PDF description and remediation for model-identified controls. This preserves requirement changes within an unchanged control title. The raw log records the exact prompts and model replies.
 
-Files beginning with SAMPLE- demonstrate the expected artifact formats. Their excerpts and model responses are synthetic, and Gemma was not executed for these samples. The comparison reports were produced by the comparator, and the CSV was produced by real Hadolint 2.14.0 scanning a temporary synthetic Dockerfile. These samples are separate from the pending course-document extraction and course-dataset scan.
+Hadolint scans batches concurrently and preserves original ZIP paths. If a malformed file crashes Hadolint, the batch is retried one file at a time. Tool failures are recorded in a separate `.errors.txt` report beside the CSV; they are not counted as lint violations. The optional scan cache is keyed by the archive hash, tool version, selected rules, and registry configuration.
