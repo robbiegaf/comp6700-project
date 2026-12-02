@@ -16,20 +16,28 @@ def gemma_generator(model_path):
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModelForCausalLM.from_pretrained(model_path).to(device).eval()
+    tokenizer.padding_side = "left"
+    model = AutoModelForCausalLM.from_pretrained(
+        model_path, torch_dtype=torch.float16 if device == "cuda" else torch.float32,
+    ).to(device).eval()
 
-    def generate(prompt):
+    def generate_many(prompts):
         inputs = tokenizer.apply_chat_template(
-            [{"role": "user", "content": prompt}],
+            [[{"role": "user", "content": prompt}] for prompt in prompts],
             add_generation_prompt=True,
             tokenize=True,
+            padding=True,
             return_dict=True,
             return_tensors="pt",
         ).to(device)
         with torch.inference_mode():
             tokens = model.generate(**inputs, do_sample=False, max_new_tokens=2048)
-        return tokenizer.decode(tokens[0, inputs.input_ids.shape[1]:], skip_special_tokens=True)
+        return tokenizer.batch_decode(tokens[:, inputs.input_ids.shape[1]:], skip_special_tokens=True)
 
+    def generate(prompt):
+        return generate_many([prompt])[0]
+
+    generate.generate_many = generate_many
     return generate
 
 
@@ -57,13 +65,13 @@ def main():
             raise ValueError(f"Hadolint executable is unavailable: {args.hadolint}")
         generator = gemma_generator(args.model)
         paths, records = extract_kdes(documents, generator, args.output)
-        write_model_log(records, args.output / "llm-output.txt")
+        write_model_log(records, args.output / "llmOutput.txt")
         kdes = load_kdes(*paths)
-        names = compare_names(kdes, args.output / "element-names.txt")
-        requirements = compare_requirements(kdes, args.output / "element-requirements.txt")
-        rules = map_rules(load_differences(names, requirements), args.output / "hadolint-rules.txt")
+        names = compare_names(kdes, args.output / "elementNames.txt")
+        requirements = compare_requirements(kdes, args.output / "elementRequirements.txt")
+        rules = map_rules(load_differences(names, requirements), args.output / "hadolintRules.txt")
         findings = run_hadolint(rules, args.dockerfiles_zip, hadolint, args.trusted_registry)
-        write_scan_csv(findings, args.output / "hadolint-results.csv")
+        write_scan_csv(findings, args.output / "hadolintResults.csv")
     except (OSError, ValueError, RuntimeError, ImportError, BadZipFile) as exc:
         parser.exit(1, f"Error: {exc}\n")
     print(f"Reports written to {args.output.resolve()}")

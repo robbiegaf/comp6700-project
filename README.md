@@ -46,8 +46,16 @@ GitHub Actions runs on pushes, pull requests, and manual requests. GitHub provid
 
 All 13 tests passed locally and in GitHub Actions. The Windows binary was built and its entry point checked in a virtual environment. The Linux binary is built by CI.
 
-The official Gemma checkpoint and course Dockerfile ZIP are available locally. Actual extraction and full-dataset scanning are in progress. Generated artifacts are added after successful completion and validation.
+Actual Gemma extraction and all five comparison cases are complete. The YAML files cover all 117 control titles in v0, 117 in v1, and 118 in v2. The course archive scan attempted 397,567 Dockerfiles and recorded 2,230,705 findings. Two files crashed Hadolint and are listed separately.
 
-The extractor runs all three prompt types on bounded excerpts. It accepts source-supported requirement strings from Gemma, normalizes shared names across versions, and retains the complete PDF description and remediation for model-identified controls. This preserves requirement changes within an unchanged control title. The raw log records the exact prompts and model replies.
+`outputs/task1` contains the three document YAML files, `llmOutput.txt`, and `modelErrors.txt`. The latter records malformed responses discarded during extraction. Each pair directory contains its element name, requirement, and mapped rule reports. All three cross-version pairs produced `NO MAPPING FOUND`; both identical-document pairs produced `NO DIFFERENCES FOUND`. They share the same scan with all rules enabled.
+
+Download the [full CSV and error report](https://github.com/robbiegaf/comp6700-project/releases/download/courseScan/hadolintResults.zip) and extract them into `outputs`. The CSV uses the four required columns. The Windows binary is `cisDockerDrift.exe`. [GitHub Actions](https://github.com/robbiegaf/comp6700-project/actions/workflows/tests.yml) provides the test log and Linux binary.
+
+The extractor runs all three prompt types on bounded excerpts, then repeats them on individual controls that were missed. A final focused zero-shot pass requests any remaining titles verbatim. It accepts requirement strings supported by the source. Titles with the same content words are linked to their source spelling, preserving numbers and path identifiers. For identified controls, KDE names come from the source title and requirements retain the complete title, description, and remediation. This preserves requirement changes within an unchanged title. The raw log records the exact prompts and model replies.
+
+Extraction started on CPU with PyTorch 2.8.0 and continued on an RTX 4050 using PyTorch 2.6.0 with CUDA 12.4 and float16 weights. Cached responses retain their original text. The pinned requirements reflect the final runtime.
+
+Response parsing merges sequential JSON objects and repeated keys, accepts title arrays, and balances missing brackets without adding requirement text. An unusable response is logged in `modelErrors.txt`; the other prompt strategies continue. Extraction fails if no source-supported requirements are found.
 
 Hadolint scans batches concurrently and preserves original ZIP paths. If a malformed file crashes Hadolint, the batch is retried one file at a time. Tool failures are recorded in a separate `.errors.txt` report beside the CSV; they are not counted as lint violations. The optional scan cache is keyed by the archive hash, tool version, selected rules, and registry configuration.

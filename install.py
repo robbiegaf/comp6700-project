@@ -32,14 +32,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cis-docker-build-") as work:
         command = [
             sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile",
-            "--name", "cis-docker-drift", "--distpath", str(project),
+            "--name", "cisDockerDrift", "--distpath", str(project),
             "--workpath", str(Path(work) / "build"), "--specpath", work,
         ]
         for filename in ("main.py", "extractor.py", "comparator.py", "executor.py", "PROMPT.md"):
             command.extend(["--add-data", f"{project / filename}{os.pathsep}."])
         subprocess.run([*command, str(project / "launcher.py")], cwd=project, check=True)
 
-    executable = project / ("cis-docker-drift.exe" if os.name == "nt" else "cis-docker-drift")
+    executable = project / ("cisDockerDrift.exe" if os.name == "nt" else "cisDockerDrift")
     subprocess.run([str(executable), "--python", sys.executable, "--help"], cwd=project, check=True)
     print(f"Built and checked {executable}")
 

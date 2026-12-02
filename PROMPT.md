@@ -2,6 +2,8 @@
 
 Each prompt receives one bounded excerpt from one document. The program runs
 all three templates and records the exact prompts and raw responses.
+Controls missed in the first pass receive the same three templates individually.
+Any remaining missed controls receive the focused zero-shot suffix below.
 
 ## zero-shot
 
@@ -19,6 +21,12 @@ Return {} if there are no actionable requirements.
 <excerpt>
 {excerpt}
 </excerpt>
+~~~
+
+Focused recovery appends:
+
+~~~text
+For this focused pass, extract the complete first line of the excerpt. It is a CIS control title. Copy that line verbatim without changing its spelling or punctuation. Return only a JSON array containing that title.
 ~~~
 
 ## few-shot

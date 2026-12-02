@@ -23,8 +23,8 @@ NO_DIFFERENCES = "NO DIFFERENCES FOUND"
 NO_MAPPING = "NO MAPPING FOUND"
 COLUMNS = ["FilePath", "DefaultSeverity", "RULEID", "COUNT"]
 HADOLINT_VERSION = "2.14.0"
-# Implemented DL rules in the pinned release. ShellCheck uses SC1000-SC9999.
-# https://github.com/hadolint/hadolint/tree/v2.14.0/src/Hadolint/Rule
+#Implemented DL rules in the pinned release. ShellCheck uses SC1000-SC9999.
+#https://github.com/hadolint/hadolint/tree/v2.14.0/src/Hadolint/Rule
 HADOLINT_RULES = set("""
 DL1001 DL3000 DL3001 DL3002 DL3003 DL3004 DL3006 DL3007 DL3008 DL3009
 DL3010 DL3011 DL3012 DL3013 DL3014 DL3015 DL3016 DL3018 DL3019 DL3020
@@ -36,7 +36,7 @@ DL4000 DL4001 DL4003 DL4004 DL4005 DL4006
 """.split())
 DEFAULT_IGNORED = {"DL1001", "DL3057"}
 
-# Match Dockerfile build controls with a direct or partial Hadolint check.
+#Match Dockerfile build controls with a direct or partial Hadolint check.
 CONTROL_RULES = {
     "DL3002": r"\buser for (?:the )?container\b|\b(?:non[- ]root|unprivileged)\b.*\b(?:container|dockerfile)\b|\b(?:container|dockerfile)\b.*\b(?:non[- ]root|unprivileged)\b",
     "DL3006": r"\b(?:explicit|pinned|fixed) (?:base )?image tag\b",
@@ -86,7 +86,7 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
         raise ValueError("Invalid Hadolint rule report")
     if selection is not None and "DL3026" in selection and not trusted_registries:
         raise ValueError("DL3026 needs at least one approved --trusted-registry")
-    # Inherited Hadolint overrides would change selection and default severities.
+    #Inherited Hadolint overrides would change selection and default severities.
     environment = {key: value for key, value in os.environ.items() if not key.upper().startswith("HADOLINT_")}
     version = subprocess.run(
         [executable, "--version"], capture_output=True, text=True,
@@ -112,12 +112,11 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
         cache = Path(cache_directory).resolve() / digest.hexdigest()
         cache.mkdir(parents=True, exist_ok=True)
     with ZipFile(archive) as dataset, tempfile.TemporaryDirectory() as work:
-        # Use a controlled filename and preserve the original ZIP path in the report.
-        dockerfile = Path(work) / "Dockerfile"
+        #Use a controlled filename and preserve the original ZIP path in the report.
         config = Path(work) / "hadolint.yaml"
         configuration = {}
         if selection is not None:
-            # Hadolint offers an ignore list rather than a rule allowlist.
+            #Hadolint offers an ignore list rather than a rule allowlist.
             available = HADOLINT_RULES | {f"SC{number}" for number in range(1000, 10000)}
             configuration["ignored"] = sorted(available - selection)
         config.write_text(yaml.safe_dump(configuration), encoding="utf-8")
@@ -151,8 +150,8 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
                 )
                 findings = []
                 if completed.returncode:
-                    # A malformed Dockerfile can crash Hadolint itself. Isolate
-                    # it and retain genuine results for the rest of the batch.
+                    #A malformed Dockerfile can crash Hadolint itself. Isolate
+                    #it and retain genuine results for the rest of the batch.
                     for filename, original in filenames.items():
                         single = subprocess.run([*command, filename], cwd=work, capture_output=True,
                                                 text=True, encoding="utf-8", check=False, env=environment)
@@ -163,8 +162,10 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
                 else:
                     findings = json.loads(completed.stdout)
                 for finding in findings:
-                    if selection is None or finding["code"] in selection or finding["code"] == "DL1000":
-                        path = filenames.get(finding.get("file"), batch[0].filename)
+                    path = filenames.get(finding.get("file"), batch[0].filename)
+                    if selection is not None and finding["code"] == "DL1000":
+                        batch_errors.append((path, "DL1000: " + finding.get("message", "Dockerfile parse error")))
+                    elif selection is None or finding["code"] in selection:
                         default_level = "ignore" if finding["code"] in DEFAULT_IGNORED else finding["level"]
                         batch_records.append((path, default_level, finding["code"]))
             if saved:
