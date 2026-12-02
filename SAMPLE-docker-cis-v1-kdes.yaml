@@ -1,0 +1,13 @@
+# SYNTHETIC EXAMPLE. Illustrative input and simulated model response.
+element1:
+  name: container user
+  requirements:
+  - Containers should run as a non-root user.
+element2:
+  name: copy instruction
+  requirements:
+  - Use COPY instead of ADD in Dockerfiles.
+element3:
+  name: healthcheck
+  requirements:
+  - Ensure HEALTHCHECK instructions are added to container images.

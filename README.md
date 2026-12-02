@@ -47,3 +47,7 @@ GitHub Actions runs on pushes, pull requests, and manual requests. GitHub provid
 All 13 tests passed locally and in GitHub Actions. The Windows binary was built and its entry point checked in a virtual environment. The Linux binary is built by CI.
 
 Actual Gemma extraction and scanning of the course Dockerfile archive are pending model access and permission to download the course ZIP. Consequently, the real document YAML outputs, model execution log, comparison outputs, and course scan CSV have not been generated. The repository contains the implementation and tests needed to generate them once those inputs are available.
+
+## Sample output files
+
+Files beginning with SAMPLE- demonstrate the expected artifact formats. Their excerpts and model responses are synthetic, and Gemma was not executed for these samples. The comparison reports were produced by the comparator, and the CSV was produced by real Hadolint 2.14.0 scanning a temporary synthetic Dockerfile. These samples are separate from the pending course-document extraction and course-dataset scan.

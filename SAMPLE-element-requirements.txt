@@ -1,0 +1,2 @@
+copy instruction,Use COPY instead of ADD in Dockerfiles.
+healthcheck,Ensure HEALTHCHECK instructions are added to container images.
