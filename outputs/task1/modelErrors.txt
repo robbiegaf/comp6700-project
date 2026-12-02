@@ -1,0 +1,75 @@
+docker-cis-v0.pdf, few-shot, excerpt 12: Expecting ',' delimiter: line 1 column 579 (char 578)
+docker-cis-v0.pdf, few-shot, excerpt 21: Unterminated Gemma string
+docker-cis-v0.pdf, zero-shot, excerpt 22: Invalid \escape: line 7 column 201 (char 874)
+docker-cis-v0.pdf, few-shot, excerpt 24: Expecting ',' delimiter: line 1 column 442 (char 441)
+docker-cis-v0.pdf, zero-shot, excerpt 25: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v0.pdf, few-shot, excerpt 25: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v0.pdf, chain-of-thought, excerpt 25: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v0.pdf, few-shot, excerpt 30: Expecting ',' delimiter: line 2 column 2 (char 103)
+docker-cis-v0.pdf, zero-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v0.pdf, few-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v0.pdf, chain-of-thought, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v0.pdf, few-shot, excerpt 36: Expecting ',' delimiter: line 1 column 111 (char 110)
+docker-cis-v0.pdf, few-shot, excerpt 39: Unterminated Gemma string
+docker-cis-v0.pdf, few-shot, excerpt 42: Unterminated Gemma string
+docker-cis-v0.pdf, zero-shot, excerpt 44: Invalid \escape: line 4 column 203 (char 343)
+docker-cis-v0.pdf, few-shot, excerpt 44: Invalid \escape: line 1 column 326 (char 325)
+docker-cis-v0.pdf, zero-shot, excerpt 46: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v0.pdf, few-shot, excerpt 46: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v0.pdf, chain-of-thought, excerpt 46: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v0.pdf, few-shot, excerpt 49: Expecting ',' delimiter: line 1 column 105 (char 104)
+docker-cis-v0.pdf, few-shot, excerpt 51: Unterminated Gemma string
+docker-cis-v1.pdf, few-shot, excerpt 5: Unterminated Gemma string
+docker-cis-v1.pdf, few-shot, excerpt 12: Expecting ',' delimiter: line 1 column 579 (char 578)
+docker-cis-v1.pdf, few-shot, excerpt 21: Unterminated Gemma string
+docker-cis-v1.pdf, zero-shot, excerpt 22: Invalid \escape: line 7 column 201 (char 874)
+docker-cis-v1.pdf, few-shot, excerpt 24: Expecting ',' delimiter: line 1 column 442 (char 441)
+docker-cis-v1.pdf, zero-shot, excerpt 25: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v1.pdf, few-shot, excerpt 25: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v1.pdf, chain-of-thought, excerpt 25: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v1.pdf, zero-shot, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, few-shot, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, chain-of-thought, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, few-shot, excerpt 30: Expecting ',' delimiter: line 2 column 2 (char 103)
+docker-cis-v1.pdf, zero-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, few-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, chain-of-thought, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v1.pdf, few-shot, excerpt 36: Expecting ',' delimiter: line 1 column 111 (char 110)
+docker-cis-v1.pdf, few-shot, excerpt 39: Unterminated Gemma string
+docker-cis-v1.pdf, few-shot, excerpt 40: Unterminated Gemma string
+docker-cis-v1.pdf, few-shot, excerpt 43: Unterminated Gemma string
+docker-cis-v1.pdf, zero-shot, excerpt 45: Invalid \escape: line 4 column 203 (char 343)
+docker-cis-v1.pdf, few-shot, excerpt 45: Invalid \escape: line 1 column 326 (char 325)
+docker-cis-v1.pdf, zero-shot, excerpt 47: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v1.pdf, few-shot, excerpt 47: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v1.pdf, chain-of-thought, excerpt 47: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v1.pdf, few-shot, excerpt 53: Expecting ',' delimiter: line 1 column 105 (char 104)
+docker-cis-v1.pdf, few-shot, excerpt 55: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 5: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 7: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 8: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 14: Expecting ',' delimiter: line 2 column 1 (char 297)
+docker-cis-v2.pdf, few-shot, excerpt 21: Unterminated Gemma string
+docker-cis-v2.pdf, zero-shot, excerpt 22: Invalid \escape: line 7 column 201 (char 874)
+docker-cis-v2.pdf, few-shot, excerpt 24: Expecting ',' delimiter: line 1 column 442 (char 441)
+docker-cis-v2.pdf, zero-shot, excerpt 25: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v2.pdf, few-shot, excerpt 25: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v2.pdf, chain-of-thought, excerpt 25: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v2.pdf, zero-shot, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, few-shot, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, chain-of-thought, excerpt 26: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, few-shot, excerpt 30: Expecting ',' delimiter: line 2 column 2 (char 103)
+docker-cis-v2.pdf, zero-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, few-shot, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, chain-of-thought, excerpt 31: Expecting value: line 1 column 1 (char 0)
+docker-cis-v2.pdf, few-shot, excerpt 36: Expecting ',' delimiter: line 1 column 111 (char 110)
+docker-cis-v2.pdf, few-shot, excerpt 39: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 40: Unterminated Gemma string
+docker-cis-v2.pdf, few-shot, excerpt 43: Unterminated Gemma string
+docker-cis-v2.pdf, zero-shot, excerpt 45: Invalid \escape: line 4 column 203 (char 343)
+docker-cis-v2.pdf, few-shot, excerpt 45: Invalid \escape: line 1 column 326 (char 325)
+docker-cis-v2.pdf, zero-shot, excerpt 47: Expecting ',' delimiter: line 3 column 94 (char 171)
+docker-cis-v2.pdf, few-shot, excerpt 47: Expecting ',' delimiter: line 1 column 220 (char 219)
+docker-cis-v2.pdf, chain-of-thought, excerpt 47: Expecting ',' delimiter: line 3 column 83 (char 160)
+docker-cis-v2.pdf, few-shot, excerpt 53: Expecting ',' delimiter: line 1 column 105 (char 104)
+docker-cis-v2.pdf, few-shot, excerpt 55: Unterminated Gemma string
