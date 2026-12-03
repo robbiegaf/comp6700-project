@@ -20,15 +20,15 @@ jobs:
           HADOLINT_EXECUTABLE: ${{ runner.temp }}/hadolint
         run: |
           set -o pipefail
-          python -B -m unittest discover -v 2>&1 | tee test-results.txt
+          python -B -m unittest discover -v 2>&1 | tee testResults.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-results
-          path: test-results.txt
+          name: testResults
+          path: testResults.txt
       - name: Build Linux binary
-        run: python -m PyInstaller --onefile --name cis-docker-drift --add-data "main.py:." --add-data "extractor.py:." --add-data "comparator.py:." --add-data "executor.py:." --add-data "PROMPT.md:." launcher.py
+        run: python -m PyInstaller --onefile --name cisDockerDrift --add-data "main.py:." --add-data "extractor.py:." --add-data "comparator.py:." --add-data "executor.py:." --add-data "PROMPT.md:." launcher.py
       - uses: actions/upload-artifact@v4
         with:
-          name: cis-docker-drift-linux
-          path: dist/cis-docker-drift
+          name: cisDockerDriftLinux
+          path: dist/cisDockerDrift
