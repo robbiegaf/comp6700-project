@@ -52,6 +52,8 @@ Actual Gemma extraction and all five comparison cases are complete. The YAML fil
 
 Download the [full CSV and error report](https://github.com/robbiegaf/comp6700-project/releases/download/courseScan/hadolintResults.zip) and extract them into `outputs`. The CSV uses the four required columns. The Windows binary is `cisDockerDrift.exe`. [GitHub Actions](https://github.com/robbiegaf/comp6700-project/actions/workflows/tests.yml) provides the test log and Linux binary.
 
+The [complete project package](https://github.com/robbiegaf/comp6700-project/releases/download/courseScan/cisDockerDriftProject.zip) includes the source, tests, Windows executable, and all outputs, including the full CSV.
+
 The extractor runs all three prompt types on bounded excerpts, then repeats them on individual controls that were missed. A final focused zero-shot pass requests any remaining titles verbatim. It accepts requirement strings supported by the source. Titles with the same content words are linked to their source spelling, preserving numbers and path identifiers. For identified controls, KDE names come from the source title and requirements retain the complete title, description, and remediation. This preserves requirement changes within an unchanged title. The raw log records the exact prompts and model replies.
 
 Extraction started on CPU with PyTorch 2.8.0 and continued on an RTX 4050 using PyTorch 2.6.0 with CUDA 12.4 and float16 weights. Cached responses retain their original text. The pinned requirements reflect the final runtime.
