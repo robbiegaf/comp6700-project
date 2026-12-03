@@ -74,6 +74,26 @@ def map_rules(differences, output):
     return output
 
 
+def _workdir_workaround(raw):
+    if b"<<" in raw or re.search(rb"(?im)^[ \t]*#[ \t]*escape[ \t]*=", raw):
+        return None
+    pattern = re.compile(rb"^([ \t]*WORKDIR[ \t]+)([\"']?)([A-Za-z])\2([ \t]*)(\r?\n)?$", re.I)
+    lines, continued, changed = [], False, 0
+    for line in raw.splitlines(keepends=True):
+        stripped = line.strip()
+        if not stripped or stripped.startswith(b"#"):
+            lines.append(line)
+            continue
+        match = pattern.fullmatch(line) if not continued else None
+        if match:
+            line = match[1] + match[2] + b"./" + match[3] + match[2] + match[4] + (match[5] or b"")
+            changed += 1
+        tail = line.rstrip(b"\r\n \t")
+        continued = (len(tail) - len(tail.rstrip(b"\\"))) % 2 == 1
+        lines.append(line)
+    return (b"".join(lines), changed) if changed else None
+
+
 def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), cache_directory=None):
     lines = Path(report).read_text(encoding="utf-8").splitlines()
     if lines in ([NO_MAPPING], [NO_DIFFERENCES]):
@@ -101,7 +121,7 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
     for registry in trusted_registries:
         command.extend(["--trusted-registry", registry])
 
-    records, failures = [], []
+    records, failures, compatibility = [], [], []
     cache = None
     if cache_directory is not None:
         digest = hashlib.sha256()
@@ -131,11 +151,12 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
             raise ValueError("The Dockerfile ZIP contains no usable files")
         archive_lock = Lock()
         def scan_batch(batch):
-            batch_records, batch_errors = [], []
+            batch_records, batch_errors, batch_compatibility = [], [], []
             saved = cache / (hashlib.sha256("\n".join(m.filename for m in batch).encode()).hexdigest() + ".json") if cache else None
             if saved and saved.exists():
                 result = json.loads(saved.read_text(encoding="utf-8"))
-                return result["records"], result["errors"]
+                if not result["errors"]:
+                    return result["records"], result["errors"], result.get("compatibility", [])
             with tempfile.TemporaryDirectory(dir=work) as batch_work:
                 filenames = {}
                 for number, member in enumerate(batch):
@@ -155,6 +176,16 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
                     for filename, original in filenames.items():
                         single = subprocess.run([*command, filename], cwd=work, capture_output=True,
                                                 text=True, encoding="utf-8", check=False, env=environment)
+                        if single.returncode and "DL3000" in single.stderr and "index" in single.stderr:
+                            workaround = _workdir_workaround(Path(filename).read_bytes())
+                            if workaround:
+                                adjusted, count = workaround
+                                Path(filename).write_bytes(adjusted)
+                                single = subprocess.run([*command, filename], cwd=work, capture_output=True,
+                                                        text=True, encoding="utf-8", check=False, env=environment)
+                                if not single.returncode:
+                                    batch_compatibility.append((original, count))
+                                    print(f"Hadolint WORKDIR compatibility retry: {original}", flush=True)
                         if single.returncode:
                             batch_errors.append((original, single.stderr.strip()))
                         else:
@@ -169,14 +200,15 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
                         default_level = "ignore" if finding["code"] in DEFAULT_IGNORED else finding["level"]
                         batch_records.append((path, default_level, finding["code"]))
             if saved:
-                saved.write_text(json.dumps({"records": batch_records, "errors": batch_errors}), encoding="utf-8")
-            return batch_records, batch_errors
+                saved.write_text(json.dumps({"records": batch_records, "errors": batch_errors, "compatibility": batch_compatibility}), encoding="utf-8")
+            return batch_records, batch_errors, batch_compatibility
 
         batches = [members[start:start + 128] for start in range(0, len(members), 128)]
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
-            for index, (batch_records, batch_errors) in enumerate(pool.map(scan_batch, batches), start=1):
+            for index, (batch_records, batch_errors, batch_compatibility) in enumerate(pool.map(scan_batch, batches), start=1):
                 records.extend(batch_records)
                 failures.extend(batch_errors)
+                compatibility.extend(batch_compatibility)
                 if len(members) > 128 and index % 20 == 0:
                     print(f"Hadolint scanned {min(index * 128, len(members))}/{len(members)} files", flush=True)
 
@@ -184,16 +216,19 @@ def run_hadolint(report, archive, executable="hadolint", trusted_registries=(), 
     result = frame.groupby(COLUMNS[:3], sort=True).size().reset_index(name="COUNT")
     result.attrs["scan_errors"] = failures
     result.attrs["files_attempted"] = len(members)
+    result.attrs["compatibility_retries"] = compatibility
     return result
 
 
 def write_scan_csv(frame, output):
     frame.to_csv(output, columns=COLUMNS, index=False)
+    error_path = Path(output).with_suffix(".errors.txt")
     if frame.attrs.get("scan_errors"):
-        error_path = Path(output).with_suffix(".errors.txt")
         with error_path.open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream)
             writer.writerow(["FilePath", "Error"])
             writer.writerows(frame.attrs["scan_errors"])
+    elif error_path.exists():
+        error_path.unlink()
     return output
 

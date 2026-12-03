@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -17,6 +18,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from comparator import NO_NAMES, NO_REQUIREMENTS, compare_names, compare_requirements, load_kdes
 from executor import COLUMNS, NO_DIFFERENCES, NO_MAPPING, load_differences, map_rules, run_hadolint, write_scan_csv
 from extractor import MODEL, chain_of_thought, extract_kdes, few_shot, validate_documents, write_model_log, zero_shot
+from gitPull import main as git_main, is_pull
 
 REQUIREMENT = "Always use a non-root user."
 DATA = {"element1": {"name": "Container user", "requirements": [REQUIREMENT]}}
@@ -263,6 +265,20 @@ class ProjectTests(unittest.TestCase):
             scan = run_hadolint(self._write_text("DL3002"), archive, executable)
             self.assertEqual(set(scan["FilePath"]), {f"course/{number}.Dockerfile" for number in range(260)})
             self.assertTrue((scan["COUNT"] == 1).all())
+            #The pinned linter crashes on a one-letter relative WORKDIR.
+            original = b"FROM ubuntu:22.04\nWORKDIR K\n"
+            with ZipFile(archive, "w") as dataset:
+                dataset.writestr("course/Dockerfile", original)
+            scan = run_hadolint(self._write_text(NO_DIFFERENCES), archive, executable)
+            self.assertFalse(scan.attrs["scan_errors"])
+            self.assertEqual(scan.attrs["compatibility_retries"], [("course/Dockerfile", 1)])
+            self.assertIn("DL3000", scan["RULEID"].tolist())
+            with ZipFile(archive) as dataset:
+                self.assertEqual(dataset.read("course/Dockerfile"), original)
+            with ZipFile(archive, "w") as dataset:
+                dataset.writestr("course/Dockerfile", original.replace(b"WORKDIR K", b"WORKDIR ./K"))
+            expected = run_hadolint(self._write_text(NO_DIFFERENCES), archive, executable)
+            pd.testing.assert_frame_equal(scan, expected)
 
     def test_write_scan_csv(self):
         frame = pd.DataFrame([["Dockerfile", "warning", "DL3002", 2]], columns=COLUMNS)
@@ -276,6 +292,44 @@ class ProjectTests(unittest.TestCase):
         frame.attrs["scan_errors"] = [("broken.Dockerfile", "Hadolint parser crash")]
         write_scan_csv(frame, self.output)
         self.assertIn("broken.Dockerfile,Hadolint parser crash", self.output.with_suffix(".errors.txt").read_text())
+        write_scan_csv(pd.DataFrame(columns=COLUMNS), self.output)
+        self.assertFalse(self.output.with_suffix(".errors.txt").exists())
+
+    def test_git_pull(self):
+        git = shutil.which("git")
+        self.assertIsNotNone(git)
+        bare, source, clone, fixture = [self.work / name for name in ("remote", "source", "clone", "fixture")]
+        fixture.mkdir()
+        (fixture / "testPull.py").write_text(
+            "import unittest\nfrom pathlib import Path\nclass PullTest(unittest.TestCase):\n"
+            " def test_run(self):\n  p=Path('runs.txt')\n  p.write_text(p.read_text()+'x' if p.exists() else 'x')\n",
+            encoding="utf-8",
+        )
+        def run(*arguments, cwd=None):
+            subprocess.run([git, *arguments], cwd=cwd, check=True, capture_output=True)
+        run("init", "--bare", str(bare))
+        run("clone", str(bare), str(source))
+        run("config", "user.name", "Local test", cwd=source)
+        run("config", "user.email", "test@example.invalid", cwd=source)
+        (source / "file.txt").write_text("first", encoding="utf-8")
+        run("add", ".", cwd=source)
+        run("commit", "-m", "Initial test", cwd=source)
+        run("push", "origin", "HEAD", cwd=source)
+        run("clone", str(bare), str(clone))
+        arguments = ["--real-git", git, "--project", str(fixture), "--", "-C", str(clone)]
+        self.assertEqual(git_main([*arguments, "pull", "--ff-only"]), 0)
+        self.assertEqual((fixture / "runs.txt").read_text(), "x")
+        (source / "file.txt").write_text("second", encoding="utf-8")
+        run("commit", "-am", "Update test", cwd=source)
+        run("push", cwd=source)
+        self.assertEqual(git_main([*arguments, "pull", "--ff-only"]), 0)
+        self.assertEqual((fixture / "runs.txt").read_text(), "xx")
+        self.assertEqual((clone / "file.txt").read_text(), "second")
+        self.assertEqual(git_main([*arguments, "status", "--porcelain"]), 0)
+        self.assertEqual((fixture / "runs.txt").read_text(), "xx")
+        self.assertNotEqual(git_main([*arguments, "pull", "missingRemote"]), 0)
+        self.assertEqual((fixture / "runs.txt").read_text(), "xxx")
+        self.assertTrue(is_pull(["--git-dir=example", "-c", "color.ui=false", "pull"]))
 
     def _write_text(self, value):
         self.output.write_text(value + "\n", encoding="utf-8")

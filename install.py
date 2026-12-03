@@ -1,21 +1,23 @@
 """Test the project, enable repository hooks, and build its PyInstaller binary."""
 
 import os
-import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from gitPull import install_proxy
 
 
 def main():
     project = Path(__file__).resolve().parent
+    if sys.prefix == sys.base_prefix:
+        raise RuntimeError("Activate a Python virtual environment before running install.py")
     subprocess.run(
         [sys.executable, "-B", "-m", "unittest", "discover", "-v"],
         cwd=project, check=True,
     )
-    git = shutil.which("git")
+    git = install_proxy(project)
     if git:
         repository = subprocess.run(
             [git, "rev-parse", "--show-toplevel"], cwd=project,
