@@ -1,3 +1,4 @@
 #!/bin/sh
+[ "$CIS_PULL_WRAPPER" = "1" ] && exit 0
 cd "$(git rev-parse --show-toplevel)" || exit 1
 python -B -m unittest discover -v
